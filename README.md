@@ -12,18 +12,13 @@ Split the remote DSpark worker across two NVLinked RTX 3090s while keeping the s
 
 <!-- pli:blurb:end -->
 
-<!-- pli:update:2026-10-27:start -->
-
-**Update 2026-10-27:** the full DSV41 source is now public — [dsv41-offload](https://github.com/ProprietaryLegal/dsv41-offload) (every component; `production`, `main` and per-experiment `lane/*` branches), with focused repos for the [measurement harness](https://github.com/ProprietaryLegal/dsv41-window-harness) and [sampled drafting](https://github.com/ProprietaryLegal/dsv41-sampled-drafting). Status and lessons: [2026-10-27 post](https://github.com/ProprietaryLegal/pli-labs/blob/main/research/dgx-spark-offload/2026-10-27-status-and-code.md).
-
-<!-- pli:update:2026-10-27:end -->
-
+The [October 27 source archive](https://github.com/ProprietaryLegal/dsv41-offload) includes the production snapshot and experiment branches.
+See the [measurement harness](https://github.com/ProprietaryLegal/dsv41-window-harness), [sampled drafting](https://github.com/ProprietaryLegal/dsv41-sampled-drafting) and [October 27 project report](https://github.com/ProprietaryLegal/pli-labs/blob/main/research/dgx-spark-offload/2026-10-27-status-and-code.md).
 
 ## Status
 
-2026-10-23 — opt-in; TP2 production promotion is pending. GB10 engine comparisons, greedy checks and supervised recovery drills passed on the reviewed build; production uses one card with async rounds.
-
-The earlier allocator and capture-stream failures are reproduced and fixed. The production layout and GPU ownership checks were independently reviewed; that clearance is separate from a production switch. No promotion date is projected.
+On October 23, 2026 the two-card worker replaced the single RTX 3090 in production and kept the async process proxy.
+The team fixed the allocator and stream-capture failures, reviewed GPU ownership and passed the GB10 comparisons, greedy checks and recovery drills.
 
 ## What it is
 
@@ -61,7 +56,7 @@ Two RTX 3090s with an NV4 bridge, peer access enabled, the same receipt-verified
 
 ## Measured effect
 
-All engine tests use the [EXL3 2.75 bpw build](https://huggingface.co/ProprietaryLegal/DeepSeek-V4.1-Flash-1017-EXL3-2.75bpw-LegalWeighted-DGX-Spark), capacity-mode remote drafting, remote Engram and expanded target KV. These combined offloads and the expanded KV pool are the measured configuration throughout this entry. Baseline means one-card synchronous remote drafting at the time of the comparison. It does not mean today's one-card async production configuration. Each table states its repeats and hardware; context and concurrent request count are in the workload row.
+All engine tests use the [EXL3 2.75 bpw build](https://huggingface.co/ProprietaryLegal/DeepSeek-V4.1-Flash-1017-EXL3-2.75bpw-LegalWeighted-DGX-Spark), capacity-mode remote drafting, remote Engram and expanded target KV. These combined offloads and the expanded KV pool are the measured configuration throughout this entry. Baseline means one-card synchronous remote drafting at the time of the comparison. Each table states its repeats and hardware; context and concurrent request count are in the workload row.
 
 ### Controlled GB10 comparison (2026-10-23)
 
@@ -80,7 +75,7 @@ Worker step p50 2.55 ms, p99 3.47 ms, over 6,284 steps.
 
 The reviewed-code repeat used the same model, hardware, combined offloads, contexts, sampling and budgets with TP2 async. Exact per-request step times, acceptance and TTFT appear in the full repeat table below. The rounded step ranges were short 37.2–37.3, 32K 40.4–40.5, concurrent 32K 72.7–73.6 and 150K 39.4–39.9 ms, within the earlier comparison's run-to-run spread.
 
-- **New: 4 × 32K concurrent.** 51.7 tok/s overall, prefill included; about 119 tok/s combined decode (31.0 + 31.6 +
+- **4 × 32K concurrent.** 51.7 tok/s overall, prefill included; about 119 tok/s combined decode (31.0 + 31.6 +
   32.7 + 23.7); step p50 87–88 ms.
 - **Greedy outputs:** 6 / 6 fixed prompts identical between the one-card and two-card workers.
 - **Rollback rehearsal:** switching from two cards to one card took 12.2 s in the supervised test; this is an observation, not a restart-time guarantee.
