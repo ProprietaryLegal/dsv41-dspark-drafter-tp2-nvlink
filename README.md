@@ -1,10 +1,12 @@
 # DeepSeek-V4.1-Flash TP2 DSpark drafter: x86 NVLinked RTX 3090 pair for DGX Spark GB10
 
-> **Retired.** This is a part of a build that is no longer run, kept as a record of the method; for two DGX Sparks use [DGX 2X AmPLIfy](https://github.com/ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2).
+> **Retired.** PLI Labs retired DGX sPLIce for DeepSeek-V4.1-Flash-1017 on November 5, 2026. For DeepSeek-V4.1-Flash-1214 on two DGX Sparks, see [DGX Megaspeed Honeypot](https://github.com/ProprietaryLegal/DGX-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2) ([weights](https://huggingface.co/ProprietaryLegal/DGX-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2)).
 
 Split the remote DSpark worker across two NVLinked RTX 3090s while keeping the same Spark-side client and wire contract. The worker reduces drafting time, and its strongest measured engine result combines TP2 with the async process proxy.
 
-**Hugging Face:** [Card and files](https://huggingface.co/ProprietaryLegal/dsv41-dspark-drafter-tp2-nvlink) · **DGX sPLIce:** [GitHub](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) · **Collection:** [All entries](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-2x-dgx-spark-x86-offload-6adab604a517b426ded3916e)
+**Hugging Face:** [Card and files](https://huggingface.co/ProprietaryLegal/dsv41-dspark-drafter-tp2-nvlink) · **DGX sPLIce:** [GitHub](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) · **Collection:** [All entries](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-two-dgx-sparks)
+
+The worker needs the [Spark client](https://github.com/ProprietaryLegal/dsv41-remote-dspark-drafter-3090) and the same verified drafter files. This snapshot covers the two-card switch before [sampled drafting](https://github.com/ProprietaryLegal/dsv41-sampled-drafting).
 
 <!-- pli:blurb:start -->
 
@@ -175,7 +177,7 @@ No upstream performance claim is included in our measured tables. DeepSeek suppl
 
 ## Deploy
 
-Use a reviewed immutable copy and the same model receipt as the one-card worker. Build the peer extension ahead of service startup with the worker's own build function. From the repository root, on the x86 build host with PyTorch, a compatible CUDA toolkit and a C++ compiler installed:
+Use a reviewed immutable copy and the same model receipt as the one-card worker. See [the worker environment](code/dspark/worker/ENV.md) for its dependencies. Build the peer extension ahead of service startup with the worker's own build function. From the repository root, on the x86 build host with PyTorch, a compatible CUDA toolkit and a C++ compiler installed:
 
 ```sh
 cd code/dspark
@@ -199,7 +201,7 @@ export CUDA_VISIBLE_DEVICES=GPU-DRAFTER0-UUID,GPU-DRAFTER1-UUID
 export DSPARK_P2P_PREBUILT=/data/p2p-prebuilt
 export OFL_PY_DIR=/data/ofl
 export OFL_LIB=/data/ofl/libofl.so
-mkdir -p /data/locks
+mkdir -p /data/locks /data/run
 worker/run/gpu_locked.sh /data/locks/drafter0.lock /data/locks/drafter1.lock -- \
   python -m worker.server --tp 2 --root /data/dspark \
     --ofl "$WORKER_BIND" --max-model-len 327680 \
@@ -221,7 +223,7 @@ If you changed enablement during your own promotion, also disable the TP2 unit a
 
 ## Limits and known issues
 
-The bundled `prod_tp2.sh` and systemd templates assume the original release layout. Configure their archive paths, pins and direct-link addresses for your installation. The generic [gpu_locked.sh](code/dspark/worker/run/gpu_locked.sh) accepts caller-supplied lock paths. Full maintenance-window scripts are outside this package. Keep a hold while revoking work, draining jobs and checking both cards; retain it if a process remains or a check fails.
+The bundled `prod_tp2.sh` and systemd templates assume the original release layout. The script archives `offload/dspark` and `offload/transport` from the full source tree. This package uses `code/` instead. Configure their archive paths, pins and direct-link addresses for your installation. The generic [gpu_locked.sh](code/dspark/worker/run/gpu_locked.sh) accepts caller-supplied lock paths. Full maintenance-window scripts are outside this package. Keep a hold while revoking work, draining jobs and checking both cards; retain it if a process remains or a check fails.
 
 The later controlled test measured only −0.8 to −2.0 % per round for TP2 alone; the larger combined gain includes async overlap. Inserting context rows is about 0.1 ms slower on TP2 from host overhead. Both cards are dedicated to drafting while the worker runs. Do not equate reserved allocator memory with device-wide sampled memory or compare isolated worker replay directly with end-to-end token throughput.
 
@@ -272,8 +274,8 @@ Our code is Apache-2.0. The `vllm_exl3_moe` wrappers in [VENDORED.md](code/dspar
 - dsv41-remote-engram-rdma: [GitHub](https://github.com/ProprietaryLegal/dsv41-remote-engram-rdma) · [Hugging Face](https://huggingface.co/ProprietaryLegal/dsv41-remote-engram-rdma).
 - dsv41-longctx-bench-tools: [GitHub](https://github.com/ProprietaryLegal/dsv41-longctx-bench-tools) · [Hugging Face](https://huggingface.co/ProprietaryLegal/dsv41-longctx-bench-tools).
 - dsv41-exact-acceptance-ceiling: [GitHub](https://github.com/ProprietaryLegal/dsv41-exact-acceptance-ceiling) · [Hugging Face](https://huggingface.co/ProprietaryLegal/dsv41-exact-acceptance-ceiling).
-- Image forks: [HeNryous lineage](https://github.com/ProprietaryLegal/deepseek-v41-1017-dgx-spark) · [sudoingX lineage](https://github.com/ProprietaryLegal/dgx-spark-deepseek-v41).
-- [Research hub](https://github.com/ProprietaryLegal/pli-labs/tree/main/research/dgx-spark-offload) · [Hugging Face collection](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-2x-dgx-spark-x86-offload-6adab604a517b426ded3916e).
+- Image forks: [HeNryous lineage](https://github.com/ProprietaryLegal/deepseek-v41-1017-dgx-spark/tree/pli/dgx-spark-offload) · [sudoingX lineage](https://github.com/ProprietaryLegal/dgx-spark-deepseek-v41).
+- [Research hub](https://github.com/ProprietaryLegal/pli-labs/tree/main/research/dgx-spark-offload) · [Hugging Face collection](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-two-dgx-sparks).
 
 <!-- pli:footer:start -->
 
